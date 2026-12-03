@@ -1,0 +1,447 @@
+{
+  "signal": [
+    {
+      "bucket": "< 0.25",
+      "n": 23068,
+      "rate": 0.742
+    },
+    {
+      "bucket": "0.25\u20130.5",
+      "n": 6688,
+      "rate": 0.62
+    },
+    {
+      "bucket": "0.5\u20130.75",
+      "n": 6414,
+      "rate": 0.475
+    },
+    {
+      "bucket": "0.75\u20131",
+      "n": 5215,
+      "rate": 0.382
+    },
+    {
+      "bucket": "1\u20131.5",
+      "n": 8375,
+      "rate": 0.272
+    },
+    {
+      "bucket": "\u2265 1.5",
+      "n": 13729,
+      "rate": 0.186
+    }
+  ],
+  "signal_base_rate": 0.491,
+  "march": {
+    "baseline": {
+      "ranking": "baseline rule (ML-07)",
+      "AUC": 0.71,
+      "precision@50": 0.86,
+      "missed_clicks_h2@50": 3792,
+      "precision@100": 0.89,
+      "missed_clicks_h2@100": 6382,
+      "precision@500": 0.868,
+      "missed_clicks_h2@500": 18012,
+      "precision@1000": 0.84,
+      "missed_clicks_h2@1000": 26136
+    },
+    "model": {
+      "ranking": "boosted trees: P(persist) x missed clicks",
+      "AUC": 0.733,
+      "precision@50": 0.92,
+      "missed_clicks_h2@50": 3861,
+      "precision@100": 0.93,
+      "missed_clicks_h2@100": 6389,
+      "precision@500": 0.918,
+      "missed_clicks_h2@500": 18307,
+      "precision@1000": 0.878,
+      "missed_clicks_h2@1000": 27802
+    },
+    "base_rate_in_reach": 0.468
+  },
+  "june": {
+    "baseline": {
+      "AUC": 0.685,
+      "precision@50": 0.86,
+      "missed_clicks_h2@50": 6549,
+      "precision@100": 0.88,
+      "missed_clicks_h2@100": 9481,
+      "precision@500": 0.878,
+      "missed_clicks_h2@500": 23804,
+      "precision@1000": 0.829,
+      "missed_clicks_h2@1000": 32724
+    },
+    "model": {
+      "AUC": 0.729,
+      "precision@50": 0.92,
+      "missed_clicks_h2@50": 6678,
+      "precision@100": 0.92,
+      "missed_clicks_h2@100": 9255,
+      "precision@500": 0.886,
+      "missed_clicks_h2@500": 24926,
+      "precision@1000": 0.84,
+      "missed_clicks_h2@1000": 34739
+    },
+    "base_rate_in_reach": 0.347
+  },
+  "importance": [
+    {
+      "feature": "ctr_gap_ratio_prev",
+      "auc_drop": 0.0582
+    },
+    {
+      "feature": "ctr_gap_ratio_h1",
+      "auc_drop": 0.0227
+    },
+    {
+      "feature": "click_day_share_h1",
+      "auc_drop": 0.0193
+    },
+    {
+      "feature": "log_impr_h1",
+      "auc_drop": 0.0086
+    },
+    {
+      "feature": "ctr_h1",
+      "auc_drop": 0.0061
+    },
+    {
+      "feature": "pos_std_h1",
+      "auc_drop": 0.0054
+    },
+    {
+      "feature": "age_days",
+      "auc_drop": 0.004
+    },
+    {
+      "feature": "word_count",
+      "auc_drop": 0.0036
+    },
+    {
+      "feature": "active_days_h1",
+      "auc_drop": 0.002
+    },
+    {
+      "feature": "pos_h1",
+      "auc_drop": 0.0016
+    },
+    {
+      "feature": "ctr_w2",
+      "auc_drop": 0.0016
+    },
+    {
+      "feature": "pos_change",
+      "auc_drop": 0.0012
+    },
+    {
+      "feature": "spike_share_h1",
+      "auc_drop": 0.0009
+    },
+    {
+      "feature": "url_char_count",
+      "auc_drop": 0.0006
+    },
+    {
+      "feature": "log_search_volume",
+      "auc_drop": 0.0005
+    },
+    {
+      "feature": "peer_ctr_h1",
+      "auc_drop": 0.0001
+    },
+    {
+      "feature": "impr_trend_h1",
+      "auc_drop": 0.0001
+    }
+  ],
+  "playbook": {
+    "queue_pages": 19503,
+    "queue_clients": 42,
+    "missed_clicks": 112627,
+    "actions": {
+      "MONITOR": 13349,
+      "REWRITE_TITLE_AND_META": 4680,
+      "REWRITE_TITLE_META_AND_REVIEW_RANKING": 1299,
+      "CHECK_TRACKING_FIRST": 175
+    },
+    "confidence_lookback": [
+      {
+        "confidence": "HIGH",
+        "pages": 7173,
+        "gap_still_there": 0.68
+      },
+      {
+        "confidence": "MEDIUM",
+        "pages": 7488,
+        "gap_still_there": 0.527
+      },
+      {
+        "confidence": "LOW",
+        "pages": 944,
+        "gap_still_there": 0.395
+      }
+    ],
+    "top20": [
+      {
+        "rank": 1,
+        "tier_h1": "top_3",
+        "pos_h1": 1.736,
+        "impr_h1": 209896.0,
+        "ctr_h1": 0.121,
+        "peer_ctr_h1": 0.583,
+        "missed_clicks_h1": 968.733,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client A"
+      },
+      {
+        "rank": 2,
+        "tier_h1": "top_3",
+        "pos_h1": 2.479,
+        "impr_h1": 109748.0,
+        "ctr_h1": 0.024,
+        "peer_ctr_h1": 0.583,
+        "missed_clicks_h1": 613.328,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client A"
+      },
+      {
+        "rank": 3,
+        "tier_h1": "page_1",
+        "pos_h1": 6.042,
+        "impr_h1": 174849.0,
+        "ctr_h1": 0.061,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 568.641,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS",
+        "client": "client A"
+      },
+      {
+        "rank": 4,
+        "tier_h1": "page_1",
+        "pos_h1": 7.289,
+        "impr_h1": 142387.0,
+        "ctr_h1": 0.019,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 523.203,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client B"
+      },
+      {
+        "rank": 5,
+        "tier_h1": "page_1",
+        "pos_h1": 7.068,
+        "impr_h1": 108537.0,
+        "ctr_h1": 0.015,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 403.402,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client C"
+      },
+      {
+        "rank": 6,
+        "tier_h1": "page_1",
+        "pos_h1": 8.657,
+        "impr_h1": 98747.0,
+        "ctr_h1": 0.0,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 381.572,
+        "confidence": "HIGH",
+        "action": "CHECK_TRACKING_FIRST",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH;DATA_CHECK_ZERO_CLICKS;FALLING_IMPRESSIONS",
+        "client": "client D"
+      },
+      {
+        "rank": 8,
+        "tier_h1": "top_3",
+        "pos_h1": 1.937,
+        "impr_h1": 61575.0,
+        "ctr_h1": 0.041,
+        "peer_ctr_h1": 0.583,
+        "missed_clicks_h1": 333.7,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;NEW_GAP_THIS_MONTH",
+        "client": "client E"
+      },
+      {
+        "rank": 10,
+        "tier_h1": "page_1",
+        "pos_h1": 4.491,
+        "impr_h1": 121479.0,
+        "ctr_h1": 0.12,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 323.412,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client F"
+      },
+      {
+        "rank": 11,
+        "tier_h1": "striking",
+        "pos_h1": 17.478,
+        "impr_h1": 65689.0,
+        "ctr_h1": 0.014,
+        "peer_ctr_h1": 0.45,
+        "missed_clicks_h1": 286.413,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_META_AND_REVIEW_RANKING",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH;STRIKING_DISTANCE",
+        "client": "client G"
+      },
+      {
+        "rank": 13,
+        "tier_h1": "page_1",
+        "pos_h1": 7.209,
+        "impr_h1": 87208.0,
+        "ctr_h1": 0.075,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 271.984,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client C"
+      },
+      {
+        "rank": 16,
+        "tier_h1": "page_1",
+        "pos_h1": 8.704,
+        "impr_h1": 59257.0,
+        "ctr_h1": 0.015,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 219.977,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client C"
+      },
+      {
+        "rank": 19,
+        "tier_h1": "page_1",
+        "pos_h1": 7.816,
+        "impr_h1": 57125.0,
+        "ctr_h1": 0.033,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 201.739,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client F"
+      },
+      {
+        "rank": 20,
+        "tier_h1": "page_1",
+        "pos_h1": 4.232,
+        "impr_h1": 85703.0,
+        "ctr_h1": 0.124,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 225.168,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client F"
+      },
+      {
+        "rank": 22,
+        "tier_h1": "page_1",
+        "pos_h1": 5.18,
+        "impr_h1": 75164.0,
+        "ctr_h1": 0.106,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 210.444,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client B"
+      },
+      {
+        "rank": 23,
+        "tier_h1": "page_1",
+        "pos_h1": 6.046,
+        "impr_h1": 57429.0,
+        "ctr_h1": 0.073,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 179.914,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client B"
+      },
+      {
+        "rank": 27,
+        "tier_h1": "page_1",
+        "pos_h1": 4.861,
+        "impr_h1": 95563.0,
+        "ctr_h1": 0.129,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 246.269,
+        "confidence": "MEDIUM",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client H"
+      },
+      {
+        "rank": 29,
+        "tier_h1": "striking",
+        "pos_h1": 15.731,
+        "impr_h1": 69235.0,
+        "ctr_h1": 0.178,
+        "peer_ctr_h1": 0.45,
+        "missed_clicks_h1": 188.36,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_META_AND_REVIEW_RANKING",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH;STRIKING_DISTANCE",
+        "client": "client I"
+      },
+      {
+        "rank": 33,
+        "tier_h1": "page_1",
+        "pos_h1": 7.855,
+        "impr_h1": 33665.0,
+        "ctr_h1": 0.006,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 128.086,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client I"
+      },
+      {
+        "rank": 35,
+        "tier_h1": "page_1",
+        "pos_h1": 5.72,
+        "impr_h1": 33426.0,
+        "ctr_h1": 0.021,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 122.163,
+        "confidence": "HIGH",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client E"
+      },
+      {
+        "rank": 36,
+        "tier_h1": "page_1",
+        "pos_h1": 5.015,
+        "impr_h1": 62525.0,
+        "ctr_h1": 0.134,
+        "peer_ctr_h1": 0.386,
+        "missed_clicks_h1": 157.605,
+        "confidence": "MEDIUM",
+        "action": "REWRITE_TITLE_AND_META",
+        "reason_codes": "CTR_UNDER_HALF_OF_PEERS;GAP_ALSO_LAST_MONTH",
+        "client": "client I"
+      }
+    ]
+  }
+}

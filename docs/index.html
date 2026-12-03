@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which visible pages are losing clicks? A CTR opportunity ranking</title>
+<meta name="description" content="A research paper on ranking search pages that get far fewer clicks than their position suggests: a rule baseline vs a gradient-boosted model, validated on unseen clients and a sealed later month.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fbfaf7; --surface: #ffffff; --ink: #191919; --ink-2: #555555; --ink-3: #777777;
+  --rule: #e4e1da; --grid: #ecebe7; --accent: #1f5fae; --callout: #f3f0e8; --code-bg: #f1efe9;
+  --s1: #257de0; --s2: #9a9a9a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141414; --surface: #1b1b1b; --ink: #ececec; --ink-2: #b3b3b3; --ink-3: #8c8c8c;
+    --rule: #2e2e2e; --grid: #2a2a2a; --accent: #7fb0f0; --callout: #202020; --code-bg: #262626;
+    --s1: #338ced; --s2: #8a8a8a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141414; --surface: #1b1b1b; --ink: #ececec; --ink-2: #b3b3b3; --ink-3: #8c8c8c;
+  --rule: #2e2e2e; --grid: #2a2a2a; --accent: #7fb0f0; --callout: #202020; --code-bg: #262626;
+  --s1: #338ced; --s2: #8a8a8a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 "Source Serif 4", Georgia, serif; }
+main { max-width: 760px; margin: 0 auto; padding: 56px 16px 80px; }
+h1, h2, h3, .meta, nav, figcaption, table, .panel-title, .legend, summary, .kicker, .stat, .callout b { font-family: Inter, system-ui, sans-serif; }
+h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; letter-spacing: -0.02em; margin: 8px 0 16px; font-weight: 600; }
+h2 { font-size: 23px; margin: 56px 0 12px; padding-top: 16px; border-top: 1px solid var(--rule); font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: 17px; margin: 28px 0 6px; font-weight: 600; }
+p, li { color: var(--ink); }
+a { color: var(--accent); }
+.kicker { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.meta { color: var(--ink-2); font-size: 14px; }
+nav { font-size: 13px; margin: 24px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+nav a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.abstract { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 18px 22px; margin: 24px 0; }
+.abstract p { margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0; }
+.stat { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.stat .n { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.stat .l { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.callout { background: var(--callout); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 20px 0; }
+code { font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+figure { margin: 28px 0; }
+.panels { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 720px) { .panels:has(.panel + .panel) { grid-template-columns: 1fr 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 12px 4px; min-width: 0; }
+.panel-title { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 4px 4px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 0 4px 2px; }
+.key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+svg.chart { width: 100%; height: auto; display: block; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg .axis { stroke: var(--ink-3); stroke-width: 1; }
+svg .tick { fill: var(--ink-2); font: 11px Inter, system-ui, sans-serif; }
+svg .val { fill: var(--ink-2); font: 11px Inter, system-ui, sans-serif; }
+svg .mark:hover { opacity: 0.8; }
+figcaption { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; margin-top: 10px; }
+details { margin-top: 6px; font-size: 13px; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin: 12px 0; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; font-size: 13.5px; width: 100%; }
+table.small { font-size: 12px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+ol li, ul li { margin: 4px 0; }
+footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--rule); font: 13px/1.6 Inter, system-ui, sans-serif; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<main>
+
+<div class="kicker">Search intelligence research · CTR opportunity</div>
+<h1>Which visible pages are losing clicks they should be getting?</h1>
+<p class="meta">A ranking of under-clicked search pages, checked on unseen clients and a sealed later month · brentjoel · <a href="https://github.com/brentjoel/FlyRank-1">code and notebooks</a></p>
+
+<nav aria-label="Sections">
+  <a href="#abstract">Abstract</a><a href="#problem">Problem</a><a href="#data">Data</a><a href="#method">Methodology</a>
+  <a href="#results">Results</a><a href="#limits">Limitations</a><a href="#recs">Recommendations</a>
+  <a href="#repro">Reproducibility</a><a href="#credit">Acknowledgments</a>
+</nav>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<div class="abstract"><p>Some pages show up near the top of Google but get far fewer clicks than other pages at a similar position, and I asked which of those an editor should review first. On the FlyRank ML Internship warehouse, I built one row per page with features from the first half of a month and the month before, and labeled whether the page's CTR was still under half of its position-tier peers two weeks later. I compared a frozen rule (flag the gap, rank by missed clicks) with a gradient-boosted model (chance the gap lasts × missed clicks) on a client-grouped split in March 2026 and on a sealed June 2026 test. On clients it had never seen, the model's top 500 held a lasting gap 91.8% of the time against 86.8% for the rule, but on the sealed June test the edge shrank to 88.6% against 87.8%, and on brand-new clients the rule was better. The result is a review queue with reason codes and confidence tags: decision support for title and meta reviews, not proof that a rewrite raises clicks.</p></div>
+
+<div class="stats">
+  <div class="stat"><div class="n">55,755</div><div class="l">pages in reach (position ≤ 20), March 2026, 34 clients</div></div>
+  <div class="stat"><div class="n">0.918 vs 0.868</div><div class="l">precision@500, model vs rule, unseen clients (March)</div></div>
+  <div class="stat"><div class="n">0.886 vs 0.878</div><div class="l">precision@500, model vs rule, sealed June test</div></div>
+  <div class="stat"><div class="n">19,503</div><div class="l">pages on the 15 June review list, 4,680 ready to rewrite</div></div>
+</div>
+</section>
+
+<section id="problem">
+<h2>Introduction: the problem</h2>
+<p>Picture one page on the June list. It sits at an average position of 1.7 and was shown 209,896 times in the first half of June. It got a CTR of 0.121%, while pages in the same top-3 tier got 0.583%. At its peers' rate it would have earned about 969 more clicks in two weeks, and it had the same gap in May.</p>
+<p>A content team can't rewrite every title, so the real decision is <b>which pages to review first</b>. A low CTR is not always a title problem. It can be bad luck on a small page, a tracking issue, an answer box taking the click, or a page whose average position hides one big low-ranked query. So a useful list has to do two things: put the biggest gaps first, and prefer gaps that are likely to <em>last</em> rather than bounce back by themselves.</p>
+<p>My question: <b>can a model trained on past months rank these pages better than a simple, readable rule, on sites it has never seen and in a later month?</b></p>
+</section>
+
+<section id="data">
+<h2>Data</h2>
+<p><b>Release:</b> the FlyRank ML Internship warehouse on Hugging Face (build v20260703): about 79 million daily rows (report date × client × page) from 104 pseudonymized clients, January 2025 to June 2026. Clients and pages are hashed IDs. I never use them as features, and in this paper clients appear only as letters.</p>
+<p><b>Tables:</b> <code>fact_content_daily_performance</code> (Search Console impressions, clicks and position, plus GA4 sessions) for the months February, March, May and June 2026, and <code>dim_content</code> for static page facts (type, intent, word count, creation date).</p>
+<p><b>Windows:</b> each month is split at the end of day 15, which is the decision moment.</p>
+<ul>
+  <li><b>March 2026</b> (development): features from 1–15 March and February, outcome in 16–31 March.</li>
+  <li><b>June 2026</b> (sealed test): features from 1–15 June and May, outcome in 16–30 June. June is the last month of the data, and I didn't use it until the final test.</li>
+</ul>
+<p><b>What I excluded, and why:</b></p>
+<ul>
+  <li>Days where Search Console data is not available for the client (the warehouse flags them).</li>
+  <li>Pages with fewer than 150 impressions in days 1–15, because their CTR is too noisy to judge.</li>
+  <li>Pages with an average position worse than 20. There, the problem is ranking, not the snippet.</li>
+  <li>Pages with a CTR over 20% are left out of the peer CTR. Normal pages here sit under 1%. In June, two pages from one client had a 53% CTR, which pushed the top-3 peer CTR from 0.583% to 4.180% (March: no such pages).</li>
+  <li>The content table's "updated" and "last optimized" dates. They come from a snapshot taken after my decision moment: 81% and 47% of March pages have a date after 15 March.</li>
+  <li>The query-level table, because its fixed 90-day window falls after March.</li>
+</ul>
+<p>After filtering, March has 55,755 pages in reach from 34 clients (51,643 with enough impressions in 16–31 March to grade). June has 55,838 pages from 44 clients (48,135 gradable), and 13 of those clients don't appear in March at all.</p>
+</section>
+
+<section id="method">
+<h2>Methodology</h2>
+<h3>Label</h3>
+<p><code>gap_persists</code> = the page's CTR in the second half of the month is below half of the peer CTR for its position tier (top 3, page 1, positions 11–20). Peer CTR = total clicks ÷ total impressions of all pages in that tier that month. A page needs 150+ impressions in the second half to get a label.</p>
+
+<h3>Why this signal is worth ranking on</h3>
+<figure><div class="panels"><div class="panel"><div class="panel-title">Share of pages whose gap was still there in 16–31 March</div><svg viewBox="0 0 560 230" role="img" aria-label="Share of pages whose gap was still there in 16–31 March" class="chart"><line x1="52" x2="548" y1="196.0" y2="196.0" class="grid"/><text x="44" y="200.0" class="tick" text-anchor="end">0%</text><line x1="52" x2="548" y1="150.5" y2="150.5" class="grid"/><text x="44" y="154.5" class="tick" text-anchor="end">25%</text><line x1="52" x2="548" y1="105.0" y2="105.0" class="grid"/><text x="44" y="109.0" class="tick" text-anchor="end">50%</text><line x1="52" x2="548" y1="59.5" y2="59.5" class="grid"/><text x="44" y="63.5" class="tick" text-anchor="end">75%</text><line x1="52" x2="548" y1="14.0" y2="14.0" class="grid"/><text x="44" y="18.0" class="tick" text-anchor="end">100%</text><path d="M80.3,196.0 V65.0 Q80.3,61.0 84.3,61.0 H102.3 Q106.3,61.0 106.3,65.0 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, &lt; 0.25: 74.2%</title></path><text x="93.3" y="218" class="tick" text-anchor="middle">&lt; 0.25</text><path d="M163.0,196.0 V87.2 Q163.0,83.2 167.0,83.2 H185.0 Q189.0,83.2 189.0,87.2 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, 0.25–0.5: 62.0%</title></path><text x="176.0" y="218" class="tick" text-anchor="middle">0.25–0.5</text><path d="M245.7,196.0 V113.5 Q245.7,109.5 249.7,109.5 H267.7 Q271.7,109.5 271.7,113.5 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, 0.5–0.75: 47.5%</title></path><text x="258.7" y="218" class="tick" text-anchor="middle">0.5–0.75</text><path d="M328.3,196.0 V130.5 Q328.3,126.5 332.3,126.5 H350.3 Q354.3,126.5 354.3,130.5 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, 0.75–1: 38.2%</title></path><text x="341.3" y="218" class="tick" text-anchor="middle">0.75–1</text><path d="M411.0,196.0 V150.5 Q411.0,146.5 415.0,146.5 H433.0 Q437.0,146.5 437.0,150.5 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, 1–1.5: 27.2%</title></path><text x="424.0" y="218" class="tick" text-anchor="middle">1–1.5</text><path d="M493.7,196.0 V166.1 Q493.7,162.1 497.7,162.1 H515.7 Q519.7,162.1 519.7,166.1 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, ≥ 1.5: 18.6%</title></path><text x="506.7" y="218" class="tick" text-anchor="middle">≥ 1.5</text><line x1="52" x2="548" y1="196" y2="196" class="axis"/></svg></div></div><figcaption><b>Figure 1.</b> Pages grouped by how their CTR in 1–15 March compared with their position tier's peers (1.0 = same as peers). The further below peers a page starts, the more often it stays below half of peers two weeks later. All gradable pages, n = 63,489; base rate 49.1%.</figcaption><details><summary>Show the numbers</summary><div class="tablewrap"><table class=""><thead><tr><th>CTR vs peers, 1–15 March</th><th>pages</th><th>gap still there</th></tr></thead><tbody><tr><td>< 0.25</td><td>23,068</td><td>74.2%</td></tr><tr><td>0.25–0.5</td><td>6,688</td><td>62.0%</td></tr><tr><td>0.5–0.75</td><td>6,414</td><td>47.5%</td></tr><tr><td>0.75–1</td><td>5,215</td><td>38.2%</td></tr><tr><td>1–1.5</td><td>8,375</td><td>27.2%</td></tr><tr><td>≥ 1.5</td><td>13,729</td><td>18.6%</td></tr></tbody></table></div></details></figure>
+<p>The gap is sticky. Pages that start below a quarter of their peers' CTR are still below half of it two weeks later 74.2% of the time, and pages already above 1.5× peers drop that low only 18.6% of the time. In an earlier check, I also tested whether bigger pages keep their gap more often. They don't (the rate stayed between 0.68 and 0.75 across five volume groups), so page size counts only as the size of the prize, not as extra confidence.</p>
+
+<h3>Baseline: a readable rule</h3>
+<p>Flag a page if it averages position 20 or better and its CTR in days 1–15 is below half of its tier's peer CTR. Rank flagged pages by <b>missed clicks</b> = impressions × (peer CTR − page CTR). No fitted weights. I froze it before building the model so it would be a fair target.</p>
+
+<h3>Model</h3>
+<p>A gradient-boosted tree classifier (scikit-learn <code>HistGradientBoostingClassifier</code>, seed 7) predicts the chance that the gap persists. The ranking score is <b>chance × missed clicks</b>: how likely the problem is real, times how big it is. I also tried logistic regression (more precise, but it picked smaller pages and caught fewer missed clicks) and the chance alone (very precise, but mostly tiny pages).</p>
+<p><b>Features (25),</b> all known at the decision moment:</p>
+<ul>
+  <li><b>Days 1–15:</b> position, impressions (log), CTR, tier peer CTR, CTR ÷ peer CTR, active days, share of days with a click, impression trend, CTR in days 9–15, daily position spread, biggest-day share, impossible position (&lt; 1), GA4 engaged-session rate.</li>
+  <li><b>Previous month:</b> CTR ÷ peer CTR, change in position.</li>
+  <li><b>Static page facts:</b> content type, search intent, word count, page age at the decision moment, keyword length, URL length, search volume.</li>
+</ul>
+
+<h3>Validation design</h3>
+<ul>
+  <li><b>Grouped split:</b> 5-fold cross-validation grouped by client. Every page of a client is either in training or in testing, so each score answers "does it work on a site it has never seen?". A plain random split scored almost the same (AUC 0.818 vs 0.808), so the model isn't memorizing clients.</li>
+  <li><b>Time split:</b> train on all of March, test once on June (sealed).</li>
+  <li><b>Metrics:</b> precision@K (share of the top K whose gap lasted) and missed clicks in the second half among the top K. The rule and the model are always graded on the same pages in the same run, next to the base rate.</li>
+</ul>
+
+<h3>Leakage checks</h3>
+<ul>
+  <li>Every feature has a window before the decision moment. Code asserts that no second-half column, label or ID is a feature.</li>
+  <li>Harness test: adding the second-half gap ratio as a feature pushes AUC to 1.000, so the setup does catch leaks. Without it, AUC is 0.808.</li>
+  <li>Dropping the top feature lowers AUC only to 0.786, so no single column carries the model.</li>
+  <li>No FlyRank product flags or health scores are used as features.</li>
+  <li>The list being scored is never filtered by the future. Only the <em>training</em> rows need a second-half label.</li>
+</ul>
+</section>
+
+<section id="results">
+<h2>Results</h2>
+<h3>Model vs baseline, same pages, same metric</h3>
+<figure><div class="panels"><div class="panel"><div class="panel-title">March 2026 · clients the model never saw</div><div class=legend><span class="key"><i style="background:var(--s2)"></i>baseline rule</span><span class="key"><i style="background:var(--s1)"></i>model</span></div><svg viewBox="0 0 560 230" role="img" aria-label="March 2026 · clients the model never saw" class="chart"><line x1="52" x2="548" y1="196.0" y2="196.0" class="grid"/><text x="44" y="200.0" class="tick" text-anchor="end">0%</text><line x1="52" x2="548" y1="150.5" y2="150.5" class="grid"/><text x="44" y="154.5" class="tick" text-anchor="end">25%</text><line x1="52" x2="548" y1="105.0" y2="105.0" class="grid"/><text x="44" y="109.0" class="tick" text-anchor="end">50%</text><line x1="52" x2="548" y1="59.5" y2="59.5" class="grid"/><text x="44" y="63.5" class="tick" text-anchor="end">75%</text><line x1="52" x2="548" y1="14.0" y2="14.0" class="grid"/><text x="44" y="18.0" class="tick" text-anchor="end">100%</text><path d="M87.0,196.0 V43.5 Q87.0,39.5 91.0,39.5 H109.0 Q113.0,39.5 113.0,43.5 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 50: 86.0%</title></path><path d="M115.0,196.0 V32.6 Q115.0,28.6 119.0,28.6 H137.0 Q141.0,28.6 141.0,32.6 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 50: 92.0%</title></path><text x="114.0" y="218" class="tick" text-anchor="middle">top 50</text><path d="M211.0,196.0 V38.0 Q211.0,34.0 215.0,34.0 H233.0 Q237.0,34.0 237.0,38.0 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 100: 89.0%</title></path><path d="M239.0,196.0 V30.7 Q239.0,26.7 243.0,26.7 H261.0 Q265.0,26.7 265.0,30.7 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 100: 93.0%</title></path><text x="238.0" y="218" class="tick" text-anchor="middle">top 100</text><path d="M335.0,196.0 V42.0 Q335.0,38.0 339.0,38.0 H357.0 Q361.0,38.0 361.0,42.0 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 500: 86.8%</title></path><path d="M363.0,196.0 V32.9 Q363.0,28.9 367.0,28.9 H385.0 Q389.0,28.9 389.0,32.9 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 500: 91.8%</title></path><text x="362.0" y="218" class="tick" text-anchor="middle">top 500</text><path d="M459.0,196.0 V47.1 Q459.0,43.1 463.0,43.1 H481.0 Q485.0,43.1 485.0,47.1 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 1000: 84.0%</title></path><path d="M487.0,196.0 V40.2 Q487.0,36.2 491.0,36.2 H509.0 Q513.0,36.2 513.0,40.2 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 1000: 87.8%</title></path><text x="486.0" y="218" class="tick" text-anchor="middle">top 1000</text><line x1="52" x2="548" y1="196" y2="196" class="axis"/></svg></div><div class="panel"><div class="panel-title">June 2026 · sealed test, one quarter later</div><div class=legend><span class="key"><i style="background:var(--s2)"></i>baseline rule</span><span class="key"><i style="background:var(--s1)"></i>model</span></div><svg viewBox="0 0 560 230" role="img" aria-label="June 2026 · sealed test, one quarter later" class="chart"><line x1="52" x2="548" y1="196.0" y2="196.0" class="grid"/><text x="44" y="200.0" class="tick" text-anchor="end">0%</text><line x1="52" x2="548" y1="150.5" y2="150.5" class="grid"/><text x="44" y="154.5" class="tick" text-anchor="end">25%</text><line x1="52" x2="548" y1="105.0" y2="105.0" class="grid"/><text x="44" y="109.0" class="tick" text-anchor="end">50%</text><line x1="52" x2="548" y1="59.5" y2="59.5" class="grid"/><text x="44" y="63.5" class="tick" text-anchor="end">75%</text><line x1="52" x2="548" y1="14.0" y2="14.0" class="grid"/><text x="44" y="18.0" class="tick" text-anchor="end">100%</text><path d="M87.0,196.0 V43.5 Q87.0,39.5 91.0,39.5 H109.0 Q113.0,39.5 113.0,43.5 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 50: 86.0%</title></path><path d="M115.0,196.0 V32.6 Q115.0,28.6 119.0,28.6 H137.0 Q141.0,28.6 141.0,32.6 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 50: 92.0%</title></path><text x="114.0" y="218" class="tick" text-anchor="middle">top 50</text><path d="M211.0,196.0 V39.8 Q211.0,35.8 215.0,35.8 H233.0 Q237.0,35.8 237.0,39.8 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 100: 88.0%</title></path><path d="M239.0,196.0 V32.6 Q239.0,28.6 243.0,28.6 H261.0 Q265.0,28.6 265.0,32.6 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 100: 92.0%</title></path><text x="238.0" y="218" class="tick" text-anchor="middle">top 100</text><path d="M335.0,196.0 V40.2 Q335.0,36.2 339.0,36.2 H357.0 Q361.0,36.2 361.0,40.2 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 500: 87.8%</title></path><path d="M363.0,196.0 V38.7 Q363.0,34.7 367.0,34.7 H385.0 Q389.0,34.7 389.0,38.7 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 500: 88.6%</title></path><text x="362.0" y="218" class="tick" text-anchor="middle">top 500</text><path d="M459.0,196.0 V49.1 Q459.0,45.1 463.0,45.1 H481.0 Q485.0,45.1 485.0,49.1 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 1000: 82.9%</title></path><path d="M487.0,196.0 V47.1 Q487.0,43.1 491.0,43.1 H509.0 Q513.0,43.1 513.0,47.1 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 1000: 84.0%</title></path><text x="486.0" y="218" class="tick" text-anchor="middle">top 1000</text><line x1="52" x2="548" y1="196" y2="196" class="axis"/></svg></div></div><figcaption><b>Figure 2.</b> Precision@K: the share of the top K pages whose CTR was still under half of peers in the second half of the month. March panel: out-of-fold scores, grouped by client. June panel: the model trained on March, applied once to June. Base rate for any page in reach: 46.8% (March), 34.7% (June).</figcaption><details><summary>Show the numbers</summary><div class="tablewrap"><table class=""><thead><tr><th></th><th>baseline (March)</th><th>model (March)</th></tr></thead><tbody><tr><td>top 50</td><td>86.0%</td><td>92.0%</td></tr><tr><td>top 100</td><td>89.0%</td><td>93.0%</td></tr><tr><td>top 500</td><td>86.8%</td><td>91.8%</td></tr><tr><td>top 1000</td><td>84.0%</td><td>87.8%</td></tr></tbody></table></div><div class="tablewrap"><table class=""><thead><tr><th></th><th>baseline (June)</th><th>model (June)</th></tr></thead><tbody><tr><td>top 50</td><td>86.0%</td><td>92.0%</td></tr><tr><td>top 100</td><td>88.0%</td><td>92.0%</td></tr><tr><td>top 500</td><td>87.8%</td><td>88.6%</td></tr><tr><td>top 1000</td><td>82.9%</td><td>84.0%</td></tr></tbody></table></div></details></figure>
+<p>In March, on clients it never saw, the model was more precise at every list size: 0.93 vs 0.89 at the top 100, 0.918 vs 0.868 at 500, 0.878 vs 0.840 at 1000. It was also ahead on each of the five client groups at the top 100. One quarter later, on the sealed June test, it was still ahead (0.92 vs 0.88 at 100, 0.886 vs 0.878 at 500), but the gap had shrunk. On the 13 clients that weren't in March at all, the rule did better at the top 100 (0.65 vs 0.60).</p>
+<figure><div class="panels"><div class="panel"><div class="panel-title">March 2026 · clients the model never saw</div><div class=legend><span class="key"><i style="background:var(--s2)"></i>baseline rule</span><span class="key"><i style="background:var(--s1)"></i>model</span></div><svg viewBox="0 0 560 230" role="img" aria-label="March 2026 · clients the model never saw" class="chart"><line x1="52" x2="548" y1="196.0" y2="196.0" class="grid"/><text x="44" y="200.0" class="tick" text-anchor="end">0</text><line x1="52" x2="548" y1="150.5" y2="150.5" class="grid"/><text x="44" y="154.5" class="tick" text-anchor="end">7,785</text><line x1="52" x2="548" y1="105.0" y2="105.0" class="grid"/><text x="44" y="109.0" class="tick" text-anchor="end">15,569</text><line x1="52" x2="548" y1="59.5" y2="59.5" class="grid"/><text x="44" y="63.5" class="tick" text-anchor="end">23,354</text><line x1="52" x2="548" y1="14.0" y2="14.0" class="grid"/><text x="44" y="18.0" class="tick" text-anchor="end">31,138</text><path d="M87.0,196.0 V177.8 Q87.0,173.8 91.0,173.8 H109.0 Q113.0,173.8 113.0,177.8 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 50: 3,792</title></path><path d="M115.0,196.0 V177.4 Q115.0,173.4 119.0,173.4 H137.0 Q141.0,173.4 141.0,177.4 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 50: 3,861</title></path><text x="114.0" y="218" class="tick" text-anchor="middle">top 50</text><path d="M211.0,196.0 V162.7 Q211.0,158.7 215.0,158.7 H233.0 Q237.0,158.7 237.0,162.7 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 100: 6,382</title></path><path d="M239.0,196.0 V162.7 Q239.0,158.7 243.0,158.7 H261.0 Q265.0,158.7 265.0,162.7 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 100: 6,389</title></path><text x="238.0" y="218" class="tick" text-anchor="middle">top 100</text><path d="M335.0,196.0 V94.7 Q335.0,90.7 339.0,90.7 H357.0 Q361.0,90.7 361.0,94.7 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 500: 18,012</title></path><path d="M363.0,196.0 V93.0 Q363.0,89.0 367.0,89.0 H385.0 Q389.0,89.0 389.0,93.0 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 500: 18,307</title></path><text x="362.0" y="218" class="tick" text-anchor="middle">top 500</text><path d="M459.0,196.0 V47.2 Q459.0,43.2 463.0,43.2 H481.0 Q485.0,43.2 485.0,47.2 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 1000: 26,136</title></path><path d="M487.0,196.0 V37.5 Q487.0,33.5 491.0,33.5 H509.0 Q513.0,33.5 513.0,37.5 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 1000: 27,802</title></path><text x="486.0" y="218" class="tick" text-anchor="middle">top 1000</text><line x1="52" x2="548" y1="196" y2="196" class="axis"/></svg></div><div class="panel"><div class="panel-title">June 2026 · sealed test</div><div class=legend><span class="key"><i style="background:var(--s2)"></i>baseline rule</span><span class="key"><i style="background:var(--s1)"></i>model</span></div><svg viewBox="0 0 560 230" role="img" aria-label="June 2026 · sealed test" class="chart"><line x1="52" x2="548" y1="196.0" y2="196.0" class="grid"/><text x="44" y="200.0" class="tick" text-anchor="end">0</text><line x1="52" x2="548" y1="150.5" y2="150.5" class="grid"/><text x="44" y="154.5" class="tick" text-anchor="end">9,727</text><line x1="52" x2="548" y1="105.0" y2="105.0" class="grid"/><text x="44" y="109.0" class="tick" text-anchor="end">19,454</text><line x1="52" x2="548" y1="59.5" y2="59.5" class="grid"/><text x="44" y="63.5" class="tick" text-anchor="end">29,181</text><line x1="52" x2="548" y1="14.0" y2="14.0" class="grid"/><text x="44" y="18.0" class="tick" text-anchor="end">38,908</text><path d="M87.0,196.0 V169.4 Q87.0,165.4 91.0,165.4 H109.0 Q113.0,165.4 113.0,169.4 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 50: 6,549</title></path><path d="M115.0,196.0 V168.8 Q115.0,164.8 119.0,164.8 H137.0 Q141.0,164.8 141.0,168.8 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 50: 6,678</title></path><text x="114.0" y="218" class="tick" text-anchor="middle">top 50</text><path d="M211.0,196.0 V155.7 Q211.0,151.7 215.0,151.7 H233.0 Q237.0,151.7 237.0,155.7 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 100: 9,481</title></path><path d="M239.0,196.0 V156.7 Q239.0,152.7 243.0,152.7 H261.0 Q265.0,152.7 265.0,156.7 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 100: 9,255</title></path><text x="238.0" y="218" class="tick" text-anchor="middle">top 100</text><path d="M335.0,196.0 V88.7 Q335.0,84.7 339.0,84.7 H357.0 Q361.0,84.7 361.0,88.7 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 500: 23,804</title></path><path d="M363.0,196.0 V83.4 Q363.0,79.4 367.0,79.4 H385.0 Q389.0,79.4 389.0,83.4 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 500: 24,926</title></path><text x="362.0" y="218" class="tick" text-anchor="middle">top 500</text><path d="M459.0,196.0 V46.9 Q459.0,42.9 463.0,42.9 H481.0 Q485.0,42.9 485.0,46.9 V196.0 Z" fill="var(--s2)" class="mark"><title>baseline rule, top 1000: 32,724</title></path><path d="M487.0,196.0 V37.5 Q487.0,33.5 491.0,33.5 H509.0 Q513.0,33.5 513.0,37.5 V196.0 Z" fill="var(--s1)" class="mark"><title>model, top 1000: 34,739</title></path><text x="486.0" y="218" class="tick" text-anchor="middle">top 1000</text><line x1="52" x2="548" y1="196" y2="196" class="axis"/></svg></div></div><figcaption><b>Figure 3.</b> Clicks the top K pages still missed in the second half of the month, against what their peers' CTR would have brought. This is the size of what the list points at. Higher is better.</figcaption><details><summary>Show the numbers</summary><div class="tablewrap"><table class=""><thead><tr><th></th><th>baseline (March)</th><th>model (March)</th></tr></thead><tbody><tr><td>top 50</td><td>3,792</td><td>3,861</td></tr><tr><td>top 100</td><td>6,382</td><td>6,389</td></tr><tr><td>top 500</td><td>18,012</td><td>18,307</td></tr><tr><td>top 1000</td><td>26,136</td><td>27,802</td></tr></tbody></table></div><div class="tablewrap"><table class=""><thead><tr><th></th><th>baseline (June)</th><th>model (June)</th></tr></thead><tbody><tr><td>top 50</td><td>6,549</td><td>6,678</td></tr><tr><td>top 100</td><td>9,481</td><td>9,255</td></tr><tr><td>top 500</td><td>23,804</td><td>24,926</td></tr><tr><td>top 1000</td><td>32,724</td><td>34,739</td></tr></tbody></table></div></details></figure>
+<p>The model's list doesn't trade size for precision. In March it pointed at 18,307 missed clicks in its top 500 against 18,012 for the rule. In June it was 24,926 against 23,804 at 500 and 34,739 against 32,724 at 1000. At the top 100 in June the rule was slightly ahead (9,481 vs 9,255).</p>
+
+<div class="callout"><b>The test I had to run twice.</b> My first sealed June run said the rule clearly beat the model. Checking why, I found two pages from one client with a 53% CTR, which made up 87% of all top-3 clicks in June and pushed the pooled top-3 peer CTR to 4.180%. That made almost every other top-3 page look "under half of peers". I added one rule that applies to every month (pages over 20% CTR are left out of the peer CTR) and ran the test once more. The first run's numbers stay in the repo as a receipt.</div>
+
+<h3>What the model leans on</h3>
+<figure><div class="panels"><div class="panel"><div class="panel-title">Drop in held-out AUC when one feature is shuffled</div><svg viewBox="0 0 560 216" role="img" aria-label="Drop in held-out AUC when one feature is shuffled" class="chart"><text x="162" y="16.0" class="tick" text-anchor="end">ctr_gap_ratio_prev</text><path d="M170,4 H484.1 Q488.1,4 488.1,8 V16 Q488.1,20 484.1,20 H170 Z" fill="var(--s1)" class="mark"><title>ctr_gap_ratio_prev: 0.058</title></path><text x="494.1" y="16.0" class="val">0.058</text><text x="162" y="42.0" class="tick" text-anchor="end">ctr_gap_ratio_h1</text><path d="M170,30 H290.1 Q294.1,30 294.1,34 V42 Q294.1,46 290.1,46 H170 Z" fill="var(--s1)" class="mark"><title>ctr_gap_ratio_h1: 0.023</title></path><text x="300.1" y="42.0" class="val">0.023</text><text x="162" y="68.0" class="tick" text-anchor="end">click_day_share_h1</text><path d="M170,56 H271.5 Q275.5,56 275.5,60 V68 Q275.5,72 271.5,72 H170 Z" fill="var(--s1)" class="mark"><title>click_day_share_h1: 0.019</title></path><text x="281.5" y="68.0" class="val">0.019</text><text x="162" y="94.0" class="tick" text-anchor="end">log_impr_h1</text><path d="M170,82 H213.0 Q217.0,82 217.0,86 V94 Q217.0,98 213.0,98 H170 Z" fill="var(--s1)" class="mark"><title>log_impr_h1: 0.009</title></path><text x="223.0" y="94.0" class="val">0.009</text><text x="162" y="120.0" class="tick" text-anchor="end">ctr_h1</text><path d="M170,108 H199.3 Q203.3,108 203.3,112 V120 Q203.3,124 199.3,124 H170 Z" fill="var(--s1)" class="mark"><title>ctr_h1: 0.006</title></path><text x="209.3" y="120.0" class="val">0.006</text><text x="162" y="146.0" class="tick" text-anchor="end">pos_std_h1</text><path d="M170,134 H195.5 Q199.5,134 199.5,138 V146 Q199.5,150 195.5,150 H170 Z" fill="var(--s1)" class="mark"><title>pos_std_h1: 0.005</title></path><text x="205.5" y="146.0" class="val">0.005</text><text x="162" y="172.0" class="tick" text-anchor="end">age_days</text><path d="M170,160 H187.9 Q191.9,160 191.9,164 V172 Q191.9,176 187.9,176 H170 Z" fill="var(--s1)" class="mark"><title>age_days: 0.004</title></path><text x="197.9" y="172.0" class="val">0.004</text><text x="162" y="198.0" class="tick" text-anchor="end">word_count</text><path d="M170,186 H185.7 Q189.7,186 189.7,190 V198 Q189.7,202 185.7,202 H170 Z" fill="var(--s1)" class="mark"><title>word_count: 0.004</title></path><text x="195.7" y="198.0" class="val">0.004</text><line x1="170" x2="170" y1="0" y2="216" class="axis"/></svg></div></div><figcaption><b>Figure 4.</b> Permutation importance, averaged over the five client folds. Last month's CTR gap carries the most weight. No single feature dominates the way a leaked column would.</figcaption></figure>
+<p>The previous month's gap matters most: a page that was already under-clicked last month is more likely to stay that way. On big pages (5,000+ impressions), a fresh gap lasted about half the time in both months (46.6% in March, 49.2% in June), while a gap that was also there last month lasted about 80% of the time. That rule held across the quarter, and it's the main reason the model's ordering helps.</p>
+</section>
+
+<section id="limits">
+<h2>Limitations and honest framing</h2>
+<ul>
+  <li><b>Observed, not causal.</b> I measured whether a CTR gap <em>lasts</em>. Nobody rewrote these pages, so this work can't say a new title will win clicks. That needs a before/after test with comparison pages.</li>
+  <li><b>Small, shrinking edge.</b> The model's gain over the rule was clear in March and small in June, and it reversed on brand-new clients. I'd call it directional.</li>
+  <li><b>Pooled peers.</b> The peer CTR is shared across all clients in a month. One odd client moved it ten times in June. The 20% rule covers that case, not every possible one.</li>
+  <li><b>Average position.</b> A page's position is an average over all its queries, so a "top 3" page can hide a big, low-ranked query.</li>
+  <li><b>Hard label edge.</b> A page at 0.501× peers counts as "recovered". Some "wrong" picks are really ties.</li>
+  <li><b>Snapshot page facts.</b> Word count and search volume come from a later snapshot. They add almost nothing to the model, but they aren't strictly point-in-time.</li>
+  <li><b>One portfolio, two months.</b> These are 34–44 clients of one platform, tested in March and June 2026. None of this says anything about how Google ranks or rewards pages.</li>
+</ul>
+</section>
+
+<section id="recs">
+<h2>Ranked recommendations: the action playbook</h2>
+<p>As of 15 June 2026 the list holds 19,503 flagged pages from 42 clients, with 112,627 missed clicks in 1–15 June. The rule decides who is on the list, the model decides the order, and the model's chance becomes a confidence tag. Each page gets one action and one or more reason codes.</p>
+<ol>
+  <li><b>Rewrite titles and meta descriptions first where confidence is HIGH and the gap was also there last month</b> (4,680 pages carry <code>REWRITE_TITLE_AND_META</code>). Work in list order, at most 3 pages per client per round.</li>
+  <li><b>Fix the template, not the page, for clients that fill the list.</b> Four clients have 25+ pages each in the top 500. One look at their title template beats hundreds of single rewrites.</li>
+  <li><b>Check tracking before touching content</b> on <code>CHECK_TRACKING_FIRST</code> pages (175): an impossible position, or zero clicks where peers would get 10+.</li>
+  <li><b>Pair the rewrite with a ranking review in striking distance</b> (positions 10–20, 1,299 pages), where moving up may matter more than the snippet.</li>
+  <li><b>Ask "what changed?" for a new gap.</b> <code>NEW_GAP_THIS_MONTH</code> pages kept their gap only 43.3% of the time, against 68.3% for gaps that were there last month too.</li>
+  <li><b>Monitor, don't act, on small or shrinking pages</b> (13,349 pages carry <code>MONITOR</code>). Check them again next month.</li>
+</ol>
+<figure><div class="panels"><div class="panel"><div class="panel-title">Share of June list pages whose gap was still there in 16–30 June</div><svg viewBox="0 0 560 230" role="img" aria-label="Share of June list pages whose gap was still there in 16–30 June" class="chart"><line x1="52" x2="548" y1="196.0" y2="196.0" class="grid"/><text x="44" y="200.0" class="tick" text-anchor="end">0%</text><line x1="52" x2="548" y1="150.5" y2="150.5" class="grid"/><text x="44" y="154.5" class="tick" text-anchor="end">25%</text><line x1="52" x2="548" y1="105.0" y2="105.0" class="grid"/><text x="44" y="109.0" class="tick" text-anchor="end">50%</text><line x1="52" x2="548" y1="59.5" y2="59.5" class="grid"/><text x="44" y="63.5" class="tick" text-anchor="end">75%</text><line x1="52" x2="548" y1="14.0" y2="14.0" class="grid"/><text x="44" y="18.0" class="tick" text-anchor="end">100%</text><path d="M121.7,196.0 V76.2 Q121.7,72.2 125.7,72.2 H143.7 Q147.7,72.2 147.7,76.2 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, HIGH: 68.0%</title></path><text x="134.7" y="218" class="tick" text-anchor="middle">HIGH</text><path d="M287.0,196.0 V104.1 Q287.0,100.1 291.0,100.1 H309.0 Q313.0,100.1 313.0,104.1 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, MEDIUM: 52.7%</title></path><text x="300.0" y="218" class="tick" text-anchor="middle">MEDIUM</text><path d="M452.3,196.0 V128.1 Q452.3,124.1 456.3,124.1 H474.3 Q478.3,124.1 478.3,128.1 V196.0 Z" fill="var(--s1)" class="mark"><title>gap persists, LOW: 39.5%</title></path><text x="465.3" y="218" class="tick" text-anchor="middle">LOW</text><line x1="52" x2="548" y1="196" y2="196" class="axis"/></svg></div></div><figcaption><b>Figure 5.</b> Looking back after the outcome: the model's confidence tag sorts the list. The tag was set on 15 June, before any of this was known.</figcaption><details><summary>Show the numbers</summary><div class="tablewrap"><table class=""><thead><tr><th>confidence</th><th>pages</th><th>gap still there</th></tr></thead><tbody><tr><td>HIGH</td><td>7,173</td><td>68.0%</td></tr><tr><td>MEDIUM</td><td>7,488</td><td>52.7%</td></tr><tr><td>LOW</td><td>944</td><td>39.5%</td></tr></tbody></table></div></details></figure>
+<h3>The top of the 15 June list (3 pages per client)</h3>
+<div class="tablewrap"><table class="small"><thead><tr><th>rank</th><th>client</th><th>tier</th><th>position</th><th>impressions</th><th>CTR</th><th>peer CTR</th><th>missed clicks</th><th>confidence</th><th>action</th><th>extra reason codes</th></tr></thead><tbody><tr><td>1</td><td>client A</td><td>top_3</td><td>1.7</td><td>209,896</td><td>0.121%</td><td>0.583%</td><td>969</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr><tr><td>2</td><td>client A</td><td>top_3</td><td>2.5</td><td>109,748</td><td>0.024%</td><td>0.583%</td><td>613</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr><tr><td>3</td><td>client A</td><td>page_1</td><td>6.0</td><td>174,849</td><td>0.061%</td><td>0.386%</td><td>569</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td>—</td></tr><tr><td>4</td><td>client B</td><td>page_1</td><td>7.3</td><td>142,387</td><td>0.019%</td><td>0.386%</td><td>523</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr><tr><td>5</td><td>client C</td><td>page_1</td><td>7.1</td><td>108,537</td><td>0.015%</td><td>0.386%</td><td>403</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr><tr><td>6</td><td>client D</td><td>page_1</td><td>8.7</td><td>98,747</td><td>0.000%</td><td>0.386%</td><td>382</td><td>HIGH</td><td><code>CHECK_TRACKING_FIRST</code></td><td><code>GAP_ALSO_LAST_MONTH</code><br><code>DATA_CHECK_ZERO_CLICKS</code><br><code>FALLING_IMPRESSIONS</code></td></tr><tr><td>8</td><td>client E</td><td>top_3</td><td>1.9</td><td>61,575</td><td>0.041%</td><td>0.583%</td><td>334</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>NEW_GAP_THIS_MONTH</code></td></tr><tr><td>10</td><td>client F</td><td>page_1</td><td>4.5</td><td>121,479</td><td>0.120%</td><td>0.386%</td><td>323</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr><tr><td>11</td><td>client G</td><td>striking</td><td>17.5</td><td>65,689</td><td>0.014%</td><td>0.450%</td><td>286</td><td>HIGH</td><td><code>REWRITE_TITLE_META_AND_REVIEW_RANKING</code></td><td><code>GAP_ALSO_LAST_MONTH</code><br><code>STRIKING_DISTANCE</code></td></tr><tr><td>13</td><td>client C</td><td>page_1</td><td>7.2</td><td>87,208</td><td>0.075%</td><td>0.386%</td><td>272</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr><tr><td>16</td><td>client C</td><td>page_1</td><td>8.7</td><td>59,257</td><td>0.015%</td><td>0.386%</td><td>220</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr><tr><td>19</td><td>client F</td><td>page_1</td><td>7.8</td><td>57,125</td><td>0.033%</td><td>0.386%</td><td>202</td><td>HIGH</td><td><code>REWRITE_TITLE_AND_META</code></td><td><code>GAP_ALSO_LAST_MONTH</code></td></tr></tbody></table></div>
+<p><b>Before acting, a person checks</b> the live result page (answer boxes, AI overviews and shopping blocks take clicks no title can win back), whether the main query is someone else's brand, and the query split behind the average position. <b>Never automate</b> rewrites from this list, never treat tracking flags as content problems, and never delete or merge pages because of a CTR gap.</p>
+<p><b>Retrain when</b> the flagged-page base rate moves more than 0.10 from the training month, when HIGH-confidence pages stop beating LOW by 0.15, or when any tier's peer CTR moves more than 2× in a month (that last check would have caught the June problem on day one).</p>
+</section>
+
+<section id="repro">
+<h2>Reproducibility</h2>
+<ul>
+  <li><b>Repository:</b> <a href="https://github.com/brentjoel/FlyRank-1">https://github.com/brentjoel/FlyRank-1</a></li>
+  <li><b>Notebooks:</b> <a href="https://github.com/brentjoel/FlyRank-1/blob/main/work/notebooks/w03_data_contract.ipynb">data contract</a> · <a href="https://github.com/brentjoel/FlyRank-1/blob/main/work/notebooks/w04_baseline_score.ipynb">baseline rule</a> · <a href="https://github.com/brentjoel/FlyRank-1/blob/main/work/notebooks/w05_model.ipynb">model vs baseline</a> · <a href="https://github.com/brentjoel/FlyRank-1/blob/main/work/notebooks/w06_validation_audit.ipynb">validation and leak audit</a> · <a href="https://github.com/brentjoel/FlyRank-1/blob/main/work/notebooks/w07_action_playbook.ipynb">action playbook</a> · <a href="https://github.com/brentjoel/FlyRank-1/blob/main/work/notebooks/capstone.ipynb">capstone (builds this page)</a></li>
+  <li><b>Shared code:</b> <code>work/scripts/lane4.py</code> (frame, features, label, models) and <code>work/scripts/build_paper.py</code> (this page).</li>
+  <li><b>Receipts:</b> every number on this page comes from the metric files in <code>work/outputs/*.json</code>, including the invalid first June run.</li>
+  <li><b>Settings:</b> seed 7, scikit-learn 1.9.1, DuckDB over <code>hf://</code>. Tree-model numbers can move slightly between library versions.</li>
+  <li><b>To rerun:</b> request access to the dataset on Hugging Face, add a read token as <code>HF_TOKEN</code> (environment variable or Colab Secret), then run the notebooks top to bottom. Each month is scanned once and cached locally. No data is stored in the repo.</li>
+</ul>
+</section>
+
+<section id="credit">
+<h2>Acknowledgments and data credit</h2>
+<p>Built on the FlyRank ML Internship dataset: <a href="https://flyrank.ai" target="_blank" rel="noopener">flyrank.ai</a>. The data is pseudonymized and shared for research during the internship. No client names, domains, URLs or queries appear here. The position tiers follow FlyRank's report <em>The State of AI-Driven SEO</em> (March 2026). Thanks to the FlyRank ML Internship team for the warehouse and the course material.</p>
+</section>
+
+<footer>Observed results on one search portfolio, written as decision support. Nothing here is a claim about how Google ranks pages or that a change causes a click lift.</footer>
+</main>
+</body>
+</html>

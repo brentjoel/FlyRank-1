@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which visible pages are losing clicks? A CTR opportunity ranking</title>
+<meta name="description" content="A research paper on ranking search pages that get far fewer clicks than their position suggests: a rule baseline vs a gradient-boosted model, validated on unseen clients and a sealed later month.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #fbfaf7; --surface: #ffffff; --ink: #191919; --ink-2: #555555; --ink-3: #777777;
+  --rule: #e4e1da; --grid: #ecebe7; --accent: #1f5fae; --callout: #f3f0e8; --code-bg: #f1efe9;
+  --s1: #257de0; --s2: #9a9a9a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #141414; --surface: #1b1b1b; --ink: #ececec; --ink-2: #b3b3b3; --ink-3: #8c8c8c;
+    --rule: #2e2e2e; --grid: #2a2a2a; --accent: #7fb0f0; --callout: #202020; --code-bg: #262626;
+    --s1: #338ced; --s2: #8a8a8a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #141414; --surface: #1b1b1b; --ink: #ececec; --ink-2: #b3b3b3; --ink-3: #8c8c8c;
+  --rule: #2e2e2e; --grid: #2a2a2a; --accent: #7fb0f0; --callout: #202020; --code-bg: #262626;
+  --s1: #338ced; --s2: #8a8a8a;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 "Source Serif 4", Georgia, serif; }
+main { max-width: 760px; margin: 0 auto; padding: 56px 16px 80px; }
+h1, h2, h3, .meta, nav, figcaption, table, .panel-title, .legend, summary, .kicker, .stat, .callout b { font-family: Inter, system-ui, sans-serif; }
+h1 { font-size: clamp(28px, 5vw, 40px); line-height: 1.15; letter-spacing: -0.02em; margin: 8px 0 16px; font-weight: 600; }
+h2 { font-size: 23px; margin: 56px 0 12px; padding-top: 16px; border-top: 1px solid var(--rule); font-weight: 600; letter-spacing: -0.01em; }
+h3 { font-size: 17px; margin: 28px 0 6px; font-weight: 600; }
+p, li { color: var(--ink); }
+a { color: var(--accent); }
+.kicker { text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.meta { color: var(--ink-2); font-size: 14px; }
+nav { font-size: 13px; margin: 24px 0 8px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+nav a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.abstract { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 18px 22px; margin: 24px 0; }
+.abstract p { margin: 0; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 24px 0; }
+.stat { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; }
+.stat .n { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+.stat .l { font-size: 13px; color: var(--ink-2); line-height: 1.4; }
+.callout { background: var(--callout); border-left: 3px solid var(--accent); padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 20px 0; }
+code { font: 13px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; background: var(--code-bg); padding: 1px 5px; border-radius: 4px; overflow-wrap: anywhere; }
+figure { margin: 28px 0; }
+.panels { display: grid; grid-template-columns: 1fr; gap: 14px; }
+@media (min-width: 720px) { .panels:has(.panel + .panel) { grid-template-columns: 1fr 1fr; } }
+.panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 12px 12px 4px; min-width: 0; }
+.panel-title { font-size: 13px; font-weight: 600; color: var(--ink); margin: 0 4px 4px; }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-2); margin: 0 4px 2px; }
+.key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+svg.chart { width: 100%; height: auto; display: block; }
+svg .grid { stroke: var(--grid); stroke-width: 1; }
+svg .axis { stroke: var(--ink-3); stroke-width: 1; }
+svg .tick { fill: var(--ink-2); font: 11px Inter, system-ui, sans-serif; }
+svg .val { fill: var(--ink-2); font: 11px Inter, system-ui, sans-serif; }
+svg .mark:hover { opacity: 0.8; }
+figcaption { font-size: 13.5px; color: var(--ink-2); line-height: 1.5; margin-top: 10px; }
+details { margin-top: 6px; font-size: 13px; }
+summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.tablewrap { overflow-x: auto; margin: 12px 0; -webkit-overflow-scrolling: touch; }
+table { border-collapse: collapse; font-size: 13.5px; width: 100%; }
+table.small { font-size: 12px; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+th { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+td { font-variant-numeric: tabular-nums; }
+ol li, ul li { margin: 4px 0; }
+footer { margin-top: 64px; padding-top: 16px; border-top: 1px solid var(--rule); font: 13px/1.6 Inter, system-ui, sans-serif; color: var(--ink-3); }
+</style>
+</head>
+<body>
+<main>
+
+<div class="kicker">Search intelligence research · CTR opportunity</div>
+<h1>Which visible pages are losing clicks they should be getting?</h1>
+<p class="meta">A ranking of under-clicked search pages, checked on unseen clients and a sealed later month · brentjoel · <a href="{{REPO}}">code and notebooks</a></p>
+
+<nav aria-label="Sections">
+  <a href="#abstract">Abstract</a><a href="#problem">Problem</a><a href="#data">Data</a><a href="#method">Methodology</a>
+  <a href="#results">Results</a><a href="#limits">Limitations</a><a href="#recs">Recommendations</a>
+  <a href="#repro">Reproducibility</a><a href="#credit">Acknowledgments</a>
+</nav>
+
+<section id="abstract">
+<h2>Abstract</h2>
+<div class="abstract"><p>Some pages show up near the top of Google but get far fewer clicks than other pages at a similar position, and I asked which of those an editor should review first. On the FlyRank ML Internship warehouse, I built one row per page with features from the first half of a month and the month before, and labeled whether the page's CTR was still under half of its position-tier peers two weeks later. I compared a frozen rule (flag the gap, rank by missed clicks) with a gradient-boosted model (chance the gap lasts × missed clicks) on a client-grouped split in March 2026 and on a sealed June 2026 test. On clients it had never seen, the model's top 500 held a lasting gap 91.8% of the time against 86.8% for the rule, but on the sealed June test the edge shrank to 88.6% against 87.8%, and on brand-new clients the rule was better. The result is a review queue with reason codes and confidence tags: decision support for title and meta reviews, not proof that a rewrite raises clicks.</p></div>
+
+<div class="stats">
+  <div class="stat"><div class="n">55,755</div><div class="l">pages in reach (position ≤ 20), March 2026, 34 clients</div></div>
+  <div class="stat"><div class="n">0.918 vs 0.868</div><div class="l">precision@500, model vs rule, unseen clients (March)</div></div>
+  <div class="stat"><div class="n">0.886 vs 0.878</div><div class="l">precision@500, model vs rule, sealed June test</div></div>
+  <div class="stat"><div class="n">{{Q_PAGES}}</div><div class="l">pages on the 15 June review list, {{A_REWRITE}} ready to rewrite</div></div>
+</div>
+</section>
+
+<section id="problem">
+<h2>Introduction: the problem</h2>
+<p>Picture one page on the June list. It sits at an average position of 1.7 and was shown 209,896 times in the first half of June. It got a CTR of 0.121%, while pages in the same top-3 tier got 0.583%. At its peers' rate it would have earned about 969 more clicks in two weeks, and it had the same gap in May.</p>
+<p>A content team can't rewrite every title, so the real decision is <b>which pages to review first</b>. A low CTR is not always a title problem. It can be bad luck on a small page, a tracking issue, an answer box taking the click, or a page whose average position hides one big low-ranked query. So a useful list has to do two things: put the biggest gaps first, and prefer gaps that are likely to <em>last</em> rather than bounce back by themselves.</p>
+<p>My question: <b>can a model trained on past months rank these pages better than a simple, readable rule, on sites it has never seen and in a later month?</b></p>
+</section>
+
+<section id="data">
+<h2>Data</h2>
+<p><b>Release:</b> the FlyRank ML Internship warehouse on Hugging Face (build v20260703): about 79 million daily rows (report date × client × page) from 104 pseudonymized clients, January 2025 to June 2026. Clients and pages are hashed IDs. I never use them as features, and in this paper clients appear only as letters.</p>
+<p><b>Tables:</b> <code>fact_content_daily_performance</code> (Search Console impressions, clicks and position, plus GA4 sessions) for the months February, March, May and June 2026, and <code>dim_content</code> for static page facts (type, intent, word count, creation date).</p>
+<p><b>Windows:</b> each month is split at the end of day 15, which is the decision moment.</p>
+<ul>
+  <li><b>March 2026</b> (development): features from 1–15 March and February, outcome in 16–31 March.</li>
+  <li><b>June 2026</b> (sealed test): features from 1–15 June and May, outcome in 16–30 June. June is the last month of the data, and I didn't use it until the final test.</li>
+</ul>
+<p><b>What I excluded, and why:</b></p>
+<ul>
+  <li>Days where Search Console data is not available for the client (the warehouse flags them).</li>
+  <li>Pages with fewer than 150 impressions in days 1–15, because their CTR is too noisy to judge.</li>
+  <li>Pages with an average position worse than 20. There, the problem is ranking, not the snippet.</li>
+  <li>Pages with a CTR over 20% are left out of the peer CTR. Normal pages here sit under 1%. In June, two pages from one client had a 53% CTR, which pushed the top-3 peer CTR from 0.583% to 4.180% (March: no such pages).</li>
+  <li>The content table's "updated" and "last optimized" dates. They come from a snapshot taken after my decision moment: 81% and 47% of March pages have a date after 15 March.</li>
+  <li>The query-level table, because its fixed 90-day window falls after March.</li>
+</ul>
+<p>After filtering, March has 55,755 pages in reach from 34 clients (51,643 with enough impressions in 16–31 March to grade). June has 55,838 pages from 44 clients (48,135 gradable), and 13 of those clients don't appear in March at all.</p>
+</section>
+
+<section id="method">
+<h2>Methodology</h2>
+<h3>Label</h3>
+<p><code>gap_persists</code> = the page's CTR in the second half of the month is below half of the peer CTR for its position tier (top 3, page 1, positions 11–20). Peer CTR = total clicks ÷ total impressions of all pages in that tier that month. A page needs 150+ impressions in the second half to get a label.</p>
+
+<h3>Why this signal is worth ranking on</h3>
+{{FIG1}}
+<p>The gap is sticky. Pages that start below a quarter of their peers' CTR are still below half of it two weeks later 74.2% of the time, and pages already above 1.5× peers drop that low only 18.6% of the time. In an earlier check, I also tested whether bigger pages keep their gap more often. They don't (the rate stayed between 0.68 and 0.75 across five volume groups), so page size counts only as the size of the prize, not as extra confidence.</p>
+
+<h3>Baseline: a readable rule</h3>
+<p>Flag a page if it averages position 20 or better and its CTR in days 1–15 is below half of its tier's peer CTR. Rank flagged pages by <b>missed clicks</b> = impressions × (peer CTR − page CTR). No fitted weights. I froze it before building the model so it would be a fair target.</p>
+
+<h3>Model</h3>
+<p>A gradient-boosted tree classifier (scikit-learn <code>HistGradientBoostingClassifier</code>, seed 7) predicts the chance that the gap persists. The ranking score is <b>chance × missed clicks</b>: how likely the problem is real, times how big it is. I also tried logistic regression (more precise, but it picked smaller pages and caught fewer missed clicks) and the chance alone (very precise, but mostly tiny pages).</p>
+<p><b>Features (25),</b> all known at the decision moment:</p>
+<ul>
+  <li><b>Days 1–15:</b> position, impressions (log), CTR, tier peer CTR, CTR ÷ peer CTR, active days, share of days with a click, impression trend, CTR in days 9–15, daily position spread, biggest-day share, impossible position (&lt; 1), GA4 engaged-session rate.</li>
+  <li><b>Previous month:</b> CTR ÷ peer CTR, change in position.</li>
+  <li><b>Static page facts:</b> content type, search intent, word count, page age at the decision moment, keyword length, URL length, search volume.</li>
+</ul>
+
+<h3>Validation design</h3>
+<ul>
+  <li><b>Grouped split:</b> 5-fold cross-validation grouped by client. Every page of a client is either in training or in testing, so each score answers "does it work on a site it has never seen?". A plain random split scored almost the same (AUC 0.818 vs 0.808), so the model isn't memorizing clients.</li>
+  <li><b>Time split:</b> train on all of March, test once on June (sealed).</li>
+  <li><b>Metrics:</b> precision@K (share of the top K whose gap lasted) and missed clicks in the second half among the top K. The rule and the model are always graded on the same pages in the same run, next to the base rate.</li>
+</ul>
+
+<h3>Leakage checks</h3>
+<ul>
+  <li>Every feature has a window before the decision moment. Code asserts that no second-half column, label or ID is a feature.</li>
+  <li>Harness test: adding the second-half gap ratio as a feature pushes AUC to 1.000, so the setup does catch leaks. Without it, AUC is 0.808.</li>
+  <li>Dropping the top feature lowers AUC only to 0.786, so no single column carries the model.</li>
+  <li>No FlyRank product flags or health scores are used as features.</li>
+  <li>The list being scored is never filtered by the future. Only the <em>training</em> rows need a second-half label.</li>
+</ul>
+</section>
+
+<section id="results">
+<h2>Results</h2>
+<h3>Model vs baseline, same pages, same metric</h3>
+{{FIG2}}
+<p>In March, on clients it never saw, the model was more precise at every list size: 0.93 vs 0.89 at the top 100, 0.918 vs 0.868 at 500, 0.878 vs 0.840 at 1000. It was also ahead on each of the five client groups at the top 100. One quarter later, on the sealed June test, it was still ahead (0.92 vs 0.88 at 100, 0.886 vs 0.878 at 500), but the gap had shrunk. On the 13 clients that weren't in March at all, the rule did better at the top 100 (0.65 vs 0.60).</p>
+{{FIG3}}
+<p>The model's list doesn't trade size for precision. In March it pointed at 18,307 missed clicks in its top 500 against 18,012 for the rule. In June it was 24,926 against 23,804 at 500 and 34,739 against 32,724 at 1000. At the top 100 in June the rule was slightly ahead (9,481 vs 9,255).</p>
+
+<div class="callout"><b>The test I had to run twice.</b> My first sealed June run said the rule clearly beat the model. Checking why, I found two pages from one client with a 53% CTR, which made up 87% of all top-3 clicks in June and pushed the pooled top-3 peer CTR to 4.180%. That made almost every other top-3 page look "under half of peers". I added one rule that applies to every month (pages over 20% CTR are left out of the peer CTR) and ran the test once more. The first run's numbers stay in the repo as a receipt.</div>
+
+<h3>What the model leans on</h3>
+{{FIG4}}
+<p>The previous month's gap matters most: a page that was already under-clicked last month is more likely to stay that way. On big pages (5,000+ impressions), a fresh gap lasted about half the time in both months (46.6% in March, 49.2% in June), while a gap that was also there last month lasted about 80% of the time. That rule held across the quarter, and it's the main reason the model's ordering helps.</p>
+</section>
+
+<section id="limits">
+<h2>Limitations and honest framing</h2>
+<ul>
+  <li><b>Observed, not causal.</b> I measured whether a CTR gap <em>lasts</em>. Nobody rewrote these pages, so this work can't say a new title will win clicks. That needs a before/after test with comparison pages.</li>
+  <li><b>Small, shrinking edge.</b> The model's gain over the rule was clear in March and small in June, and it reversed on brand-new clients. I'd call it directional.</li>
+  <li><b>Pooled peers.</b> The peer CTR is shared across all clients in a month. One odd client moved it ten times in June. The 20% rule covers that case, not every possible one.</li>
+  <li><b>Average position.</b> A page's position is an average over all its queries, so a "top 3" page can hide a big, low-ranked query.</li>
+  <li><b>Hard label edge.</b> A page at 0.501× peers counts as "recovered". Some "wrong" picks are really ties.</li>
+  <li><b>Snapshot page facts.</b> Word count and search volume come from a later snapshot. They add almost nothing to the model, but they aren't strictly point-in-time.</li>
+  <li><b>One portfolio, two months.</b> These are 34–44 clients of one platform, tested in March and June 2026. None of this says anything about how Google ranks or rewards pages.</li>
+</ul>
+</section>
+
+<section id="recs">
+<h2>Ranked recommendations: the action playbook</h2>
+<p>As of 15 June 2026 the list holds {{Q_PAGES}} flagged pages from {{Q_CLIENTS}} clients, with {{Q_MISSED}} missed clicks in 1–15 June. The rule decides who is on the list, the model decides the order, and the model's chance becomes a confidence tag. Each page gets one action and one or more reason codes.</p>
+<ol>
+  <li><b>Rewrite titles and meta descriptions first where confidence is HIGH and the gap was also there last month</b> ({{A_REWRITE}} pages carry <code>REWRITE_TITLE_AND_META</code>). Work in list order, at most 3 pages per client per round.</li>
+  <li><b>Fix the template, not the page, for clients that fill the list.</b> Four clients have 25+ pages each in the top 500. One look at their title template beats hundreds of single rewrites.</li>
+  <li><b>Check tracking before touching content</b> on <code>CHECK_TRACKING_FIRST</code> pages ({{A_CHECK}}): an impossible position, or zero clicks where peers would get 10+.</li>
+  <li><b>Pair the rewrite with a ranking review in striking distance</b> (positions 10–20, {{A_STRIKE}} pages), where moving up may matter more than the snippet.</li>
+  <li><b>Ask "what changed?" for a new gap.</b> <code>NEW_GAP_THIS_MONTH</code> pages kept their gap only 43.3% of the time, against 68.3% for gaps that were there last month too.</li>
+  <li><b>Monitor, don't act, on small or shrinking pages</b> ({{A_MONITOR}} pages carry <code>MONITOR</code>). Check them again next month.</li>
+</ol>
+{{FIG5}}
+<h3>The top of the 15 June list (3 pages per client)</h3>
+{{TOP}}
+<p><b>Before acting, a person checks</b> the live result page (answer boxes, AI overviews and shopping blocks take clicks no title can win back), whether the main query is someone else's brand, and the query split behind the average position. <b>Never automate</b> rewrites from this list, never treat tracking flags as content problems, and never delete or merge pages because of a CTR gap.</p>
+<p><b>Retrain when</b> the flagged-page base rate moves more than 0.10 from the training month, when HIGH-confidence pages stop beating LOW by 0.15, or when any tier's peer CTR moves more than 2× in a month (that last check would have caught the June problem on day one).</p>
+</section>
+
+<section id="repro">
+<h2>Reproducibility</h2>
+<ul>
+  <li><b>Repository:</b> <a href="{{REPO}}">{{REPO}}</a></li>
+  <li><b>Notebooks:</b> <a href="{{NB_ML04}}">data contract</a> · <a href="{{NB_ML07}}">baseline rule</a> · <a href="{{NB_ML08}}">model vs baseline</a> · <a href="{{NB_ML09}}">validation and leak audit</a> · <a href="{{NB_ML10}}">action playbook</a> · <a href="{{NB_CAP}}">capstone (builds this page)</a></li>
+  <li><b>Shared code:</b> <code>work/scripts/lane4.py</code> (frame, features, label, models) and <code>work/scripts/build_paper.py</code> (this page).</li>
+  <li><b>Receipts:</b> every number on this page comes from the metric files in <code>work/outputs/*.json</code>, including the invalid first June run.</li>
+  <li><b>Settings:</b> seed 7, scikit-learn 1.9.1, DuckDB over <code>hf://</code>. Tree-model numbers can move slightly between library versions.</li>
+  <li><b>To rerun:</b> request access to the dataset on Hugging Face, add a read token as <code>HF_TOKEN</code> (environment variable or Colab Secret), then run the notebooks top to bottom. Each month is scanned once and cached locally. No data is stored in the repo.</li>
+</ul>
+</section>
+
+<section id="credit">
+<h2>Acknowledgments and data credit</h2>
+<p>Built on the FlyRank ML Internship dataset: <a href="https://flyrank.ai" target="_blank" rel="noopener">flyrank.ai</a>. The data is pseudonymized and shared for research during the internship. No client names, domains, URLs or queries appear here. The position tiers follow FlyRank's report <em>The State of AI-Driven SEO</em> (March 2026). Thanks to the FlyRank ML Internship team for the warehouse and the course material.</p>
+</section>
+
+<footer>Observed results on one search portfolio, written as decision support. Nothing here is a claim about how Google ranks pages or that a change causes a click lift.</footer>
+</main>
+</body>
+</html>
