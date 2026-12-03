@@ -1,0 +1,18 @@
+{
+  "month": "2026-03",
+  "decision_moment": "2026-03-15",
+  "rule": "pos_h1<=20 & ctr_gap_ratio_h1<0.5, score=missed_clicks_h1",
+  "pages_scored": 68473,
+  "queue_size": 25870,
+  "queue_gradable": 23035,
+  "base_rate_top20_pages": 0.468,
+  "base_rate_flagged": 0.696,
+  "precision@10": 1.0,
+  "precision@50": 0.86,
+  "precision@100": 0.89,
+  "precision@500": 0.868,
+  "signal_verdicts": {
+    "ctr_vs_position_gap": "CONFIRMED",
+    "volume": "FALSE"
+  }
+}
