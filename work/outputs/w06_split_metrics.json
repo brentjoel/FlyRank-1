@@ -1,0 +1,20 @@
+{
+  "split_comparison": [
+    {
+      "setup": "random 5-fold (pages from one client on both sides)",
+      "AUC": 0.818,
+      "precision@100": 0.9,
+      "missed_clicks_h2@100": 6400,
+      "precision@500": 0.908,
+      "missed_clicks_h2@500": 18230
+    },
+    {
+      "setup": "grouped 5-fold by client (honest)",
+      "AUC": 0.808,
+      "precision@100": 0.93,
+      "missed_clicks_h2@100": 6389,
+      "precision@500": 0.918,
+      "missed_clicks_h2@500": 18307
+    }
+  ]
+}

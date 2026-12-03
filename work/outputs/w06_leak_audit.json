@@ -1,0 +1,32 @@
+{
+  "leak_test": [
+    {
+      "setup": "honest features",
+      "AUC": 0.808,
+      "precision@100": 0.93,
+      "missed_clicks_h2@100": 6389,
+      "precision@500": 0.918,
+      "missed_clicks_h2@500": 18307
+    },
+    {
+      "setup": "+ ctr_gap_ratio_h2 (16-31 March, LEAK)",
+      "AUC": 1.0,
+      "precision@100": 1.0,
+      "missed_clicks_h2@100": 6755,
+      "precision@500": 1.0,
+      "missed_clicks_h2@500": 19632
+    },
+    {
+      "setup": "without ctr_gap_ratio_prev (top feature)",
+      "AUC": 0.786,
+      "precision@100": 0.9,
+      "missed_clicks_h2@100": 6323,
+      "precision@500": 0.904,
+      "missed_clicks_h2@500": 18217
+    }
+  ],
+  "dim_content_dates_after_decision": {
+    "content_updated_date": 55181,
+    "last_optimized_date": 32170
+  }
+}

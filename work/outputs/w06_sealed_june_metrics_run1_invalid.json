@@ -1,0 +1,43 @@
+{
+  "train": "March 2026, all in-reach gradable pages",
+  "test": "June 2026 (1-15 features, 16-30 label)",
+  "test_pages": 55838,
+  "test_gradable": 48135,
+  "test_clients": 44,
+  "test_clients_not_in_march": 13,
+  "base_rate_in_reach": 0.365,
+  "base_rate_flagged": 0.623,
+  "baseline": {
+    "AUC": 0.709,
+    "precision@50": 0.94,
+    "missed_clicks_h2@50": 48466,
+    "precision@100": 0.96,
+    "missed_clicks_h2@100": 60521,
+    "precision@500": 0.958,
+    "missed_clicks_h2@500": 93225,
+    "precision@1000": 0.932,
+    "missed_clicks_h2@1000": 109754
+  },
+  "model": {
+    "AUC": 0.748,
+    "precision@50": 0.92,
+    "missed_clicks_h2@50": 35263,
+    "precision@100": 0.95,
+    "missed_clicks_h2@100": 49549,
+    "precision@500": 0.928,
+    "missed_clicks_h2@500": 76808,
+    "precision@1000": 0.905,
+    "missed_clicks_h2@1000": 98114
+  },
+  "only_new_clients": {
+    "gradable": 5230,
+    "baseline": {
+      "precision@100": 0.84,
+      "missed_clicks_h2@100": 14358
+    },
+    "model": {
+      "precision@100": 0.76,
+      "missed_clicks_h2@100": 13732
+    }
+  }
+}
