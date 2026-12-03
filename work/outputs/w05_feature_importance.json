@@ -1,0 +1,29 @@
+{
+  "permutation_importance_auc_drop": {
+    "ctr_gap_ratio_prev": 0.0582,
+    "ctr_gap_ratio_h1": 0.0227,
+    "click_day_share_h1": 0.0193,
+    "log_impr_h1": 0.0086,
+    "ctr_h1": 0.0061,
+    "pos_std_h1": 0.0054,
+    "age_days": 0.004,
+    "word_count": 0.0036,
+    "active_days_h1": 0.002,
+    "pos_h1": 0.0016,
+    "ctr_w2": 0.0016,
+    "pos_change": 0.0012,
+    "spike_share_h1": 0.0009,
+    "url_char_count": 0.0006,
+    "log_search_volume": 0.0005,
+    "peer_ctr_h1": 0.0001,
+    "impr_trend_h1": 0.0001,
+    "keyword_token_count": 0.0,
+    "pos_under_1": 0.0,
+    "has_prev": 0.0,
+    "has_word_count": 0.0,
+    "content_type": -0.0,
+    "main_intent": -0.0001,
+    "has_ga4_h1": -0.0004,
+    "engaged_rate_h1": -0.0009
+  }
+}

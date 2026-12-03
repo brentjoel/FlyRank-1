@@ -1,0 +1,64 @@
+{
+  "month": "2026-03",
+  "decision_moment": "2026-03-15",
+  "split": "GroupKFold(5) by client, out-of-fold",
+  "population": "avg position <= 20 and >= 150 impressions in 1-15 March",
+  "pages": 55755,
+  "gradable": 51643,
+  "clients": 34,
+  "label": "gap_persists = CTR in 16-31 March < 0.5 x tier peer CTR",
+  "seed": 7,
+  "sklearn": "1.9.1",
+  "base rate, any in-reach page": 0.468,
+  "base rate, baseline-flagged page": 0.696,
+  "table": [
+    {
+      "ranking": "baseline rule (ML-07)",
+      "AUC": 0.71,
+      "precision@50": 0.86,
+      "missed_clicks_h2@50": 3792,
+      "precision@100": 0.89,
+      "missed_clicks_h2@100": 6382,
+      "precision@500": 0.868,
+      "missed_clicks_h2@500": 18012,
+      "precision@1000": 0.84,
+      "missed_clicks_h2@1000": 26136
+    },
+    {
+      "ranking": "logistic: P(persist) x missed clicks",
+      "AUC": 0.73,
+      "precision@50": 0.98,
+      "missed_clicks_h2@50": 3611,
+      "precision@100": 0.97,
+      "missed_clicks_h2@100": 5458,
+      "precision@500": 0.948,
+      "missed_clicks_h2@500": 16639,
+      "precision@1000": 0.913,
+      "missed_clicks_h2@1000": 24624
+    },
+    {
+      "ranking": "boosted trees: P(persist) x missed clicks",
+      "AUC": 0.733,
+      "precision@50": 0.92,
+      "missed_clicks_h2@50": 3861,
+      "precision@100": 0.93,
+      "missed_clicks_h2@100": 6389,
+      "precision@500": 0.918,
+      "missed_clicks_h2@500": 18307,
+      "precision@1000": 0.878,
+      "missed_clicks_h2@1000": 27802
+    },
+    {
+      "ranking": "boosted trees: P(persist) only",
+      "AUC": 0.808,
+      "precision@50": 1.0,
+      "missed_clicks_h2@50": 1565,
+      "precision@100": 0.99,
+      "missed_clicks_h2@100": 2918,
+      "precision@500": 0.966,
+      "missed_clicks_h2@500": 11297,
+      "precision@1000": 0.932,
+      "missed_clicks_h2@1000": 17094
+    }
+  ]
+}
